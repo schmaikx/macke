@@ -9,8 +9,8 @@ Zielgeräte: iPhone und iPad, als Web-App auf dem Home-Bildschirm.
 
 ## Spielregeln
 - Ziel wählbar, Standard 10.000. Punkte immer in 50er-Schritten. „Macke“ = 0 Punkte im Zug.
-- 8.000 bis 9.000 (vorletzte 1.000 vor dem Ziel): Punktestand orange als Warnung.
-- Über 9.000 (letzte 1.000): Punktestand rot. Ein Zug zählt nur, wenn er das Ziel erreicht oder überschreitet,
+- 8.000 bis 8.950 (vorletzte 1.000 vor dem Ziel): Punktestand orange als Warnung.
+- Ab genau 9.000 (letzte 1.000): Punktestand rot. Ein Zug zählt nur, wenn er das Ziel erreicht oder überschreitet,
   sonst verfällt er und der Spieler versucht es in der nächsten Runde wieder.
 - Wer Letzter wurde, beginnt das nächste Spiel. Die Reihenfolge am Tisch bleibt gleich.
 
@@ -24,7 +24,7 @@ Zielgeräte: iPhone und iPad, als Web-App auf dem Home-Bildschirm.
 - Gespeicherte Spielstände müssen nach Änderungen weiter lesbar sein.
 
 ## Design
-- Apple-Stil: ruhige Flächen ohne Rahmen, Glas-Effekt nur im Menü, Orange nur für die Warnung ab 8.000, Rot nur für über 9.000, Fehler und Macke.
+- Apple-Stil: ruhige Flächen ohne Rahmen, Glas-Effekt nur im Menü, Orange nur für die Warnung ab 8.000, Rot nur für ab 9.000, Fehler und Macke.
 - Aktueller Spieler groß oben, danach die anderen in Zugreihenfolge. Jeder hat eine eigene Farbe (`data-c` in `style.css`).
 - Animationen respektieren „Bewegung reduzieren“. Muss auch auf 320 px Breite passen.
 

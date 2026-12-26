@@ -10,10 +10,10 @@ export function newGame(players, target = 10000, finishRound = true, first = 0) 
 export const playerOf = (game, turn) => ((game.first ?? 0) + turn) % game.players.length;
 
 // Bereich eines Punktestands: 'warn' in den vorletzten, 'final' in den letzten 1.000 Punkten
-// vor dem Ziel (bei 10.000: 8.000 bis 9.000 und über 9.000), 'done' ab dem Ziel.
+// vor dem Ziel (bei 10.000: 8.000 bis 8.950 und ab 9.000), 'done' ab dem Ziel.
 export function zone(sum, target) {
   if (sum >= target) return 'done';
-  if (sum > target - 1000) return 'final';
+  if (sum >= target - 1000) return 'final';
   return sum >= target - 2000 ? 'warn' : '';
 }
 

@@ -217,7 +217,7 @@ function hint(sum, points, target) {
     return `Unter ${fmt(target - sum)} zählt dieser Zug nicht.`;
   }
   if (z !== 'final' && zone(sum + points, target) === 'final') {
-    return `Damit über ${fmt(target - 1000)}: Danach müssen ${fmt(target - sum - points)} in einem Zug fallen.`;
+    return `Ab ${fmt(target - 1000)} gilt: Danach müssen ${fmt(target - sum - points)} in einem Zug fallen.`;
   }
   return '';
 }
