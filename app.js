@@ -3,6 +3,8 @@ import { newGame, addTurn, evaluate, zone, counts, currentPlayer, currentRound, 
 const $ = (id) => document.getElementById(id);
 const fmt = (n) => n.toLocaleString('de-DE');
 const KEY = 'macke';
+const COLORS = 8; // Anzahl der Spielerfarben in style.css
+const still = matchMedia('(prefers-reduced-motion: reduce)');
 
 const state = {
   names: [], target: 10000, finishRound: true, theme: 'auto', game: null, pending: 0,
@@ -23,12 +25,43 @@ function el(tag, text, className) {
 function update(changes = {}) {
   Object.assign(state, changes);
   try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* Speicher gesperrt: läuft ohne Sichern weiter */ }
-  $('theme').value = state.theme;
+  render();
+}
+
+// Wie update, aber Spieler gleiten an ihren neuen Platz (falls der Browser das kann).
+function updateMoving(changes) {
+  if (!document.startViewTransition || still.matches) { update(changes); return; }
+  Object.assign(state, changes);
+  // Ein abgebrochener Übergang (z. B. Gerät gedreht) ist harmlos: Der neue Stand wird trotzdem gezeigt.
+  document.startViewTransition(() => update()).ready.catch(() => {});
+}
+
+function render() {
+  document.querySelectorAll('[name="theme"]').forEach((r) => { r.checked = r.value === state.theme; });
   $('new').hidden = !state.game;
   $('setup').hidden = !!state.game;
   $('game').hidden = !state.game;
-  if (state.game) renderGame(); else renderSetup();
+  if (state.game) renderGame(); else { shown = null; renderSetup(); }
 }
+
+// Kreis mit Initialen, außen der Fortschritt bis zum Ziel (0 bis 1).
+function avatar(name, progress) {
+  const svg = (tag, attrs) => {
+    const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+    Object.entries(attrs).forEach(([k, v]) => node.setAttribute(k, v));
+    return node;
+  };
+  const root = svg('svg', { class: 'avatar', viewBox: '0 0 100 100', 'aria-hidden': 'true' });
+  const circle = (r, cls, more) => svg('circle', { cx: 50, cy: 50, r, class: cls, ...more });
+  const text = svg('text', { x: 50, y: 62 });
+  text.textContent = name.split(/\s+/).slice(0, 2).map((w) => [...w][0]).join('').toUpperCase();
+  if (progress !== undefined) root.append(circle(46, 'track'));
+  if (progress > 0) root.append(circle(46, 'ring', { pathLength: 100, 'stroke-dasharray': dash(progress) }));
+  root.append(circle(progress === undefined ? 46 : 38, 'disc'), text);
+  return root;
+}
+
+const dash = (progress) => `${Math.min(progress, 1) * 100} 200`;
 
 function iconButton(symbol, label, onClick) {
   const b = el('button', symbol);
@@ -40,7 +73,8 @@ function iconButton(symbol, label, onClick) {
 function renderSetup() {
   $('names').replaceChildren(...state.names.map((name, i) => {
     const li = el('li');
-    li.append(el('span', name));
+    li.dataset.c = i % COLORS;
+    li.append(avatar(name), el('span', name, 'name'));
     if (i > 0) li.append(iconButton('↑', `${name} nach oben`, () => {
       const names = [...state.names];
       [names[i - 1], names[i]] = [names[i], names[i - 1]];
@@ -49,36 +83,73 @@ function renderSetup() {
     li.append(iconButton('✕', `${name} entfernen`, () => update({ names: state.names.filter((_, j) => j !== i) })));
     return li;
   }));
-  $('target').value = state.target;
+  document.querySelectorAll('[name="target"]').forEach((r) => { r.checked = Number(r.value) === state.target; });
   $('finish').checked = state.finishRound;
   $('start').disabled = state.names.length < 2;
   $('start').textContent = state.names.length < 2 ? 'Mindestens 2 Spieler eintragen' : 'Spiel starten';
 }
+
+let shown = null; // zuletzt angezeigtes Spiel und dessen Punktestände
 
 function renderGame() {
   const { game, pending } = state;
   const { sums, counted } = evaluate(game);
   const now = currentPlayer(game);
   const over = isOver(game);
-  const n = game.players.length;
 
+  if (shown?.game !== game) {
+    renderBoard(game, sums, counted, now, over);
+    if (shown?.sums.length === sums.length) {
+      sums.forEach((sum, i) => { if (sum !== shown.sums[i]) countTo(i, shown.sums[i], sum, game.target); });
+    }
+    shown = { game, sums };
+  }
+
+  $('entry').hidden = over;
+  $('result').hidden = !over;
+  if (over) {
+    const w = winners(game).map((i) => game.players[i]);
+    $('winner').textContent = w.length > 1 ? `Gleichstand: ${w.join(' und ')}` : `${w[0]} gewinnt!`;
+  } else {
+    showPending();
+    $('hint').textContent = hint(sums[now], pending, game.target);
+    $('save').disabled = pending === 0 || pending % 50 !== 0;
+    $('clear').hidden = pending === 0;
+  }
+}
+
+// Der aktuelle Spieler steht groß oben, darunter die anderen in der Reihenfolge, in der sie drankommen.
+function renderBoard(game, sums, counted, now, over) {
+  const n = game.players.length;
   $('round').textContent = over ? 'Ende' : `Runde ${currentRound(game)}`;
   $('undo').disabled = game.turns.length === 0;
+  $('game').dataset.c = (over ? winners(game)[0] : now) % COLORS;
 
-  $('scores').replaceChildren(...game.players.map((player, i) => {
+  const fill = (node, i) => {
     const z = zone(sums[i], game.target);
     const missing = fmt(game.target - sums[i]);
-    const li = el('li');
-    li.classList.toggle('now', !over && i === now);
-    li.classList.toggle('hot', z === 'warn' || z === 'final');
-    if (!over && i === now) li.setAttribute('aria-current', 'true');
-    const name = el('span', player, 'name');
-    name.append(el('small', {
+    const note = {
       done: 'Ziel erreicht', final: `braucht ${missing} in einem Zug`, warn: `Achtung, noch ${missing}`,
-    }[z] ?? `noch ${missing}`));
-    li.append(name, el('b', fmt(sums[i])));
-    return li;
-  }));
+    }[z] ?? `noch ${missing}`;
+    node.dataset.c = i % COLORS;
+    node.dataset.player = i;
+    node.classList.toggle('hot', z === 'warn' || z === 'final');
+    const parts = { avatar: avatar(game.players[i], sums[i] / game.target), name: el('div', game.players[i], 'name'), score: el('div', fmt(sums[i]), 'score') };
+    Object.entries(parts).forEach(([key, part]) => part.style.setProperty('view-transition-name', `${key}-${i}`));
+    const text = el('div', undefined, 'text');
+    if (node.id === 'hero') {
+      text.append(parts.name, parts.score, el('div', note, 'note'));
+      node.replaceChildren(parts.avatar, text);
+    } else {
+      text.append(parts.name, el('div', note, 'note'));
+      node.replaceChildren(parts.avatar, text, parts.score);
+    }
+    return node;
+  };
+
+  if (over) $('hero').replaceChildren(); else fill($('hero'), now);
+  const others = game.players.map((_, k) => (over ? k : (now + k) % n)).slice(over ? 0 : 1);
+  $('scores').replaceChildren(...others.map((i) => fill(el('li'), i)));
 
   const head = el('tr');
   head.append(el('th', 'Runde'), ...game.players.map((p) => el('th', p)));
@@ -90,20 +161,23 @@ function renderGame() {
     rows.push(tr);
   }
   $('history').replaceChildren(head, ...rows);
+}
 
-  $('entry').hidden = over;
-  $('result').hidden = !over;
-  if (over) {
-    const w = winners(game).map((i) => game.players[i]);
-    $('winner').textContent = w.length > 1 ? `Gleichstand: ${w.join(' und ')}` : `${w[0]} gewinnt!`;
-  } else {
-    $('who').textContent = `${game.players[now]} würfelt`;
-    showPending();
-    $('hint').textContent = hint(sums[now], pending, game.target);
-    $('save').disabled = pending === 0 || pending % 50 !== 0;
-    $('clear').hidden = pending === 0;
-    if (document.activeElement !== $('sum')) document.querySelector('#scores .now').scrollIntoView({ block: 'nearest' });
-  }
+// Lässt Punktestand und Ring vom alten auf den neuen Wert laufen.
+function countTo(i, from, to, target) {
+  if (still.matches) return;
+  const node = document.querySelector(`#game [data-player="${i}"]`);
+  const score = node.querySelector('.score');
+  const ring = node.querySelector('.ring');
+  const begin = performance.now();
+  const step = (time) => {
+    const t = Math.min(Math.max((time - begin) / 700, 0), 1);
+    const value = from + (to - from) * (1 - (1 - t) ** 3);
+    score.textContent = fmt(t < 1 ? Math.round(value / 10) * 10 : to);
+    ring?.setAttribute('stroke-dasharray', dash(value / target));
+    if (t < 1 && score.isConnected) requestAnimationFrame(step);
+  };
+  step(begin);
 }
 
 // Beim Tippen steht die reine Zahl im Feld, sonst mit Tausenderpunkt.
@@ -117,7 +191,7 @@ function hint(sum, points, target) {
   if (points % 50 !== 0) return 'Nur Vielfache von 50 sind möglich.';
   const z = zone(sum, target);
   if (z === 'final' && !counts(sum, points, target)) {
-    return `Mindestens ${fmt(target - sum)} in diesem Zug, sonst zählen die Punkte nicht.`;
+    return `Unter ${fmt(target - sum)} zählt dieser Zug nicht.`;
   }
   if (z !== 'final' && zone(sum + points, target) === 'final') {
     return `Damit über ${fmt(target - 1000)}: Danach müssen ${fmt(target - sum - points)} in einem Zug fallen.`;
@@ -127,7 +201,7 @@ function hint(sum, points, target) {
 
 function finishTurn(points) {
   $('sum').blur();
-  update({ game: addTurn(state.game, points), pending: 0 });
+  updateMoving({ game: addTurn(state.game, points), pending: 0 });
 }
 
 $('chips').append(...[50, 100, 200, 300, 400, 500, 600, 1000].map((points) => {
@@ -145,6 +219,9 @@ $('add').onsubmit = (e) => {
 };
 $('target').onchange = (e) => update({ target: Number(e.target.value) });
 $('finish').onchange = (e) => update({ finishRound: e.target.checked });
+
+// Ohne diesen Zuhörer zeigt Safari auf dem iPhone gedrückte Tasten nicht an.
+document.addEventListener('touchstart', () => {}, { passive: true });
 
 const menu = $('menu');
 document.querySelectorAll('.more').forEach((b) => { b.onclick = () => menu.showModal(); });
@@ -168,7 +245,7 @@ $('sum').onkeydown = (e) => { if (e.key === 'Enter') e.target.blur(); };
 $('clear').onclick = () => update({ pending: 0 });
 $('save').onclick = () => finishTurn(state.pending);
 $('macke').onclick = () => finishTurn(0);
-$('undo').onclick = () => update({ game: undo(state.game), pending: 0 });
+$('undo').onclick = () => updateMoving({ game: undo(state.game), pending: 0 });
 $('new').onclick = () => {
   menu.close();
   const running = state.game.turns.length > 0 && !isOver(state.game);

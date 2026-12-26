@@ -21,6 +21,11 @@ Zielgeräte: iPhone und iPad, als Web-App auf dem Home-Bildschirm.
 - Nur relative Pfade verwenden, die Seite liegt unter `/macke/`.
 - Gespeicherte Spielstände müssen nach Änderungen weiter lesbar sein.
 
+## Design
+- Apple-Stil: ruhige Flächen ohne Rahmen, Glas-Effekt nur im Menü, Rot nur für Warnung und Macke.
+- Aktueller Spieler groß oben, danach die anderen in Zugreihenfolge. Jeder hat eine eigene Farbe (`data-c` in `style.css`).
+- Animationen respektieren „Bewegung reduzieren“. Muss auch auf 320 px Breite passen.
+
 ## Befehle
 - Tests: `npm test`
 - Lokal starten: `python3 -m http.server`
