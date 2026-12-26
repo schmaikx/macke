@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { newGame, addTurn, totals, currentPlayer, currentRound, isOver, winners, undo, zone, evaluate } from './logic.js';
+import { newGame, addTurn, totals, currentPlayer, currentRound, isOver, winners, undo, zone, evaluate, ranking } from './logic.js';
 
 const play = (game, ...points) => points.reduce(addTurn, game);
 
@@ -46,4 +46,9 @@ test('über 9.000 zählt nur ein Zug, der das Ziel erreicht', () => {
   assert.deepEqual(totals(g), [10000, 0]);
   assert.deepEqual(winners(g), [0]);
   assert.deepEqual(totals(play(newGame(['A', 'B']), 9300, 0, 1200)), [10500, 0]);
+});
+
+test('Rangliste sortiert nach Punkten, Gleichstand teilt den Platz', () => {
+  const g = play(newGame(['A', 'B', 'C', 'D'], 1000), 300, 500, 1000, 500);
+  assert.deepEqual(ranking(g).map((r) => [r.place, r.player]), [[1, 2], [2, 1], [2, 3], [4, 0]]);
 });

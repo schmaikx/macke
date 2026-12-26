@@ -47,6 +47,13 @@ export function winners(game) {
   return sums.flatMap((sum, i) => (sum === best ? [i] : []));
 }
 
+// Alle Spieler nach Punkten sortiert; bei Gleichstand teilen sie sich den Platz (1, 2, 2, 4).
+export function ranking(game) {
+  const sums = totals(game);
+  return sums.map((sum, player) => ({ player, sum, place: sums.filter((s) => s > sum).length + 1 }))
+    .sort((a, b) => a.place - b.place);
+}
+
 export function addTurn(game, points) {
   if (isOver(game)) return game;
   return { ...game, turns: [...game.turns, points] };

@@ -1,6 +1,6 @@
 // Macht die App offline nutzbar: online immer die neueste Version, sonst die gespeicherte Kopie.
 const CACHE = 'macke';
-const FILES = ['./', 'index.html', 'style.css', 'app.js', 'theme.js', 'logic.js', 'manifest.webmanifest',
+const FILES = ['./', 'index.html', 'style.css', 'app.js', 'theme.js', 'confetti.js', 'logic.js', 'manifest.webmanifest',
   'icon-180.png', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', (e) => {

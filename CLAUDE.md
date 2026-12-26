@@ -16,6 +16,7 @@ Zielgeräte: iPhone und iPad, als Web-App auf dem Home-Bildschirm.
 ## Technik
 - Reines HTML, CSS und JavaScript. Kein Framework, kein Build-Schritt, keine Abhängigkeiten.
 - `logic.js`: Spiellogik, ohne Oberfläche. `app.js`: Oberfläche und Speichern (localStorage, Schlüssel `macke`).
+- `confetti.js`: Konfetti am Spielende.
 - `theme.js`: Hell/Dunkel/Automatisch, lädt vor allem anderen.
 - `sw.js`: Offline-Betrieb. Neue Dateien dort in `FILES` eintragen.
 - Nur relative Pfade verwenden, die Seite liegt unter `/macke/`.

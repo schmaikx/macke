@@ -1,4 +1,5 @@
-import { newGame, addTurn, evaluate, zone, counts, currentPlayer, currentRound, isOver, winners, undo } from './logic.js';
+import { newGame, addTurn, evaluate, zone, counts, currentPlayer, currentRound, isOver, winners, ranking, undo } from './logic.js';
+import { confetti } from './confetti.js';
 
 const $ = (id) => document.getElementById(id);
 const fmt = (n) => n.toLocaleString('de-DE');
@@ -105,12 +106,10 @@ function renderGame() {
     shown = { game, sums };
   }
 
+  $('game').classList.toggle('over', over);
   $('entry').hidden = over;
   $('result').hidden = !over;
-  if (over) {
-    const w = winners(game).map((i) => game.players[i]);
-    $('winner').textContent = w.length > 1 ? `Gleichstand: ${w.join(' und ')}` : `${w[0]} gewinnt!`;
-  } else {
+  if (!over) {
     showPending();
     $('hint').textContent = hint(sums[now], pending, game.target);
     $('save').disabled = pending === 0 || pending % 50 !== 0;
@@ -121,15 +120,15 @@ function renderGame() {
 // Der aktuelle Spieler steht groß oben, darunter die anderen in der Reihenfolge, in der sie drankommen.
 function renderBoard(game, sums, counted, now, over) {
   const n = game.players.length;
-  $('round').textContent = over ? 'Ende' : `Runde ${currentRound(game)}`;
+  $('round').textContent = over ? 'Rangliste' : `Runde ${currentRound(game)}`;
   $('undo').disabled = game.turns.length === 0;
   $('game').dataset.c = (over ? winners(game)[0] : now) % COLORS;
 
   const fill = (node, i) => {
-    const z = zone(sums[i], game.target);
+    const z = over ? 'over' : zone(sums[i], game.target);
     const missing = fmt(game.target - sums[i]);
     const note = {
-      done: 'Ziel erreicht', final: `braucht ${missing} in einem Zug`, warn: `Achtung, noch ${missing}`,
+      over: behind(sums, i), done: 'Ziel erreicht', final: `braucht ${missing} in einem Zug`, warn: `Achtung, noch ${missing}`,
     }[z] ?? `noch ${missing}`;
     node.dataset.c = i % COLORS;
     node.dataset.player = i;
@@ -148,9 +147,27 @@ function renderBoard(game, sums, counted, now, over) {
     return node;
   };
 
-  if (over) $('hero').replaceChildren(); else fill($('hero'), now);
-  const others = game.players.map((_, k) => (over ? k : (now + k) % n)).slice(over ? 0 : 1);
-  $('scores').replaceChildren(...others.map((i) => fill(el('li'), i)));
+  const hero = $('hero');
+  if (over) {
+    const w = winners(game);
+    const names = w.map((i) => game.players[i]);
+    delete hero.dataset.player;
+    hero.dataset.c = w[0] % COLORS;
+    hero.className = 'win';
+    const cup = el('span', '🏆', 'cup');
+    cup.setAttribute('aria-hidden', 'true');
+    hero.replaceChildren(cup, el('div', w.length > 1 ? `Gleichstand: ${names.join(' und ')}` : `${names[0]} gewinnt!`, 'winner'));
+    $('scores').replaceChildren(...ranking(game).map(({ player, place }) => {
+      const li = fill(el('li'), player);
+      li.prepend(el('span', `${place}.`, 'place'));
+      return li;
+    }));
+  } else {
+    hero.className = '';
+    fill(hero, now);
+    const others = game.players.map((_, k) => (now + k) % n).slice(1);
+    $('scores').replaceChildren(...others.map((i) => fill(el('li'), i)));
+  }
 
   const head = el('tr');
   head.append(el('th', 'Runde'), ...game.players.map((p) => el('th', p)));
@@ -162,6 +179,11 @@ function renderBoard(game, sums, counted, now, over) {
     rows.push(tr);
   }
   $('history').replaceChildren(head, ...rows);
+}
+
+function behind(sums, i) {
+  const gap = Math.max(...sums) - sums[i];
+  return gap === 0 ? 'Gewonnen' : `${fmt(gap)} dahinter`;
 }
 
 // Lässt Punktestand und Ring vom alten auf den neuen Wert laufen.
@@ -202,7 +224,9 @@ function hint(sum, points, target) {
 
 function finishTurn(points) {
   $('sum').blur();
-  updateMoving({ game: addTurn(state.game, points), pending: 0 });
+  const game = addTurn(state.game, points);
+  updateMoving({ game, pending: 0 });
+  if (isOver(game)) setTimeout(confetti, 350); // erst wenn die Spieler auf ihren Plätzen sind
 }
 
 $('chips').append(...[50, 100, 200, 300, 400, 500, 600, 1000].map((points) => {
