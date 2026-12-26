@@ -34,7 +34,18 @@ button:disabled { opacity: .4; }
 .primary { background: var(--accent); color: var(--on-accent); border-color: transparent; }
 .danger { background: var(--danger); color: var(--on-danger); border-color: transparent; }
 
+.more { width: 48px; padding: 0 !important; font-size: 24px !important; line-height: 1; }
+#menu {
+  position: fixed; inset: calc(12px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) auto auto;
+  margin: 0; width: min(340px, calc(100vw - 24px)); padding: 16px;
+  border: 1px solid var(--line); border-radius: 18px; background: var(--bg); color: var(--ink);
+}
+#menu::backdrop { background: rgb(0 0 0 / .45); }
+#menu select { flex: 1; min-width: 0; }
+#menu > button { display: block; width: 100%; margin-top: 12px; }
+
 #setup { max-width: 560px; margin: auto; display: flex; flex-direction: column; gap: 16px; }
+#setup header { display: flex; align-items: center; justify-content: space-between; }
 #setup h1 { font-size: 44px; }
 #names li { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--line); }
 #names span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
@@ -57,7 +68,6 @@ button:disabled { opacity: .4; }
 #scores .name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 #scores .name small { display: block; color: var(--soft); font-size: 15px; }
 #scores b, #sum { font-size: 28px; font-weight: 700; font-variant-numeric: tabular-nums; }
-#board .row { padding: 8px 14px; color: var(--soft); }
 summary { padding: 12px 14px; color: var(--soft); }
 .scroll { overflow-x: auto; }
 table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; font-size: 16px; }

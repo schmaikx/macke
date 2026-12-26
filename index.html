@@ -16,7 +16,10 @@
 </head>
 <body>
 <main id="setup" hidden>
-  <h1>Macke</h1>
+  <header>
+    <h1>Macke</h1>
+    <button class="more" aria-label="Menü" aria-haspopup="dialog">⋯</button>
+  </header>
   <h2>Wer spielt mit?</h2>
   <ol id="names"></ol>
   <form id="add">
@@ -34,13 +37,6 @@
   <label class="row">Letzte Runde zu Ende spielen
     <input id="finish" type="checkbox">
   </label>
-  <label class="row">Darstellung
-    <select class="theme">
-      <option value="auto">Automatisch</option>
-      <option value="light">Hell</option>
-      <option value="dark">Dunkel</option>
-    </select>
-  </label>
   <button id="start" class="primary"></button>
 </main>
 
@@ -48,7 +44,7 @@
   <header>
     <h1 id="round"></h1>
     <button id="undo">Rückgängig</button>
-    <button id="new" aria-label="Neues Spiel">Neu</button>
+    <button class="more" aria-label="Menü" aria-haspopup="dialog">⋯</button>
   </header>
   <section id="board">
     <ol id="scores"></ol>
@@ -56,13 +52,6 @@
       <summary>Alle Runden</summary>
       <div class="scroll"><table id="history"></table></div>
     </details>
-    <label class="row">Darstellung
-      <select class="theme">
-        <option value="auto">Automatisch</option>
-        <option value="light">Hell</option>
-        <option value="dark">Dunkel</option>
-      </select>
-    </label>
   </section>
   <section id="entry">
     <div class="line"><span id="who"></span><button id="clear" aria-label="Eingabe löschen">✕</button>
@@ -79,6 +68,18 @@
     <button id="again" class="primary">Nochmal spielen</button>
   </section>
 </main>
+
+<dialog id="menu" aria-label="Menü">
+  <label class="row">Darstellung
+    <select id="theme">
+      <option value="auto">Automatisch</option>
+      <option value="light">Hell</option>
+      <option value="dark">Dunkel</option>
+    </select>
+  </label>
+  <button id="new">Neues Spiel</button>
+  <button id="close">Schließen</button>
+</dialog>
 <script type="module" src="app.js"></script>
 </body>
 </html>

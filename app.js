@@ -23,7 +23,8 @@ function el(tag, text, className) {
 function update(changes = {}) {
   Object.assign(state, changes);
   try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* Speicher gesperrt: läuft ohne Sichern weiter */ }
-  document.querySelectorAll('.theme').forEach((s) => { s.value = state.theme; });
+  $('theme').value = state.theme;
+  $('new').hidden = !state.game;
   $('setup').hidden = !!state.game;
   $('game').hidden = !state.game;
   if (state.game) renderGame(); else renderSetup();
@@ -145,9 +146,17 @@ $('add').onsubmit = (e) => {
 $('target').onchange = (e) => update({ target: Number(e.target.value) });
 $('finish').onchange = (e) => update({ finishRound: e.target.checked });
 
-document.querySelectorAll('.theme').forEach((s) => {
-  s.onchange = () => { update({ theme: s.value }); window.setTheme(s.value); };
-});
+const menu = $('menu');
+document.querySelectorAll('.more').forEach((b) => { b.onclick = () => menu.showModal(); });
+$('close').onclick = () => menu.close();
+menu.onclick = (e) => { if (e.target === menu && !inside(menu, e)) menu.close(); };
+$('theme').onchange = (e) => { update({ theme: e.target.value }); window.setTheme(e.target.value); };
+
+// Ein Tipp auf den abgedunkelten Hintergrund trifft auch das Menü selbst, liegt aber außerhalb seiner Fläche.
+function inside(node, { clientX: x, clientY: y }) {
+  const r = node.getBoundingClientRect();
+  return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
+}
 
 const start = () => update({ game: newGame(state.names, state.target, state.finishRound), pending: 0 });
 $('start').onclick = start;
@@ -161,6 +170,7 @@ $('save').onclick = () => finishTurn(state.pending);
 $('macke').onclick = () => finishTurn(0);
 $('undo').onclick = () => update({ game: undo(state.game), pending: 0 });
 $('new').onclick = () => {
+  menu.close();
   const running = state.game.turns.length > 0 && !isOver(state.game);
   if (!running || confirm('Laufendes Spiel beenden? Die Punkte gehen verloren.')) update({ game: null, pending: 0 });
 };
