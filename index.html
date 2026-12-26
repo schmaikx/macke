@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Macke</title>
+<meta name="description" content="Punkte zählen für das Würfelspiel Macke">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Macke">
+<meta name="theme-color" content="#eef1f4" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#12171d" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="setup" hidden>
+  <h1>Macke</h1>
+  <h2>Wer spielt mit?</h2>
+  <ol id="names"></ol>
+  <form id="add">
+    <input id="name" aria-label="Name" placeholder="Name" maxlength="20" autocomplete="off" enterkeyhint="done">
+    <button>Hinzufügen</button>
+  </form>
+  <label class="row">Ziel
+    <select id="target">
+      <option value="5000">5.000</option>
+      <option value="10000">10.000</option>
+      <option value="15000">15.000</option>
+      <option value="20000">20.000</option>
+    </select>
+  </label>
+  <label class="row">Letzte Runde zu Ende spielen
+    <input id="finish" type="checkbox">
+  </label>
+  <button id="start" class="primary"></button>
+</main>
+
+<main id="game" hidden>
+  <header>
+    <h1 id="round"></h1>
+    <button id="undo">Rückgängig</button>
+    <button id="new" aria-label="Neues Spiel">Neu</button>
+  </header>
+  <section id="board">
+    <ol id="scores"></ol>
+    <details>
+      <summary>Alle Runden</summary>
+      <div class="scroll"><table id="history"></table></div>
+    </details>
+  </section>
+  <section id="entry">
+    <div class="line"><span id="who"></span><button id="clear">Löschen</button><output id="sum"></output></div>
+    <div id="chips"></div>
+    <div class="actions">
+      <button id="macke" class="danger">Macke</button>
+      <button id="save" class="primary">Aufschreiben</button>
+    </div>
+  </section>
+  <section id="result" hidden>
+    <p id="winner" role="status"></p>
+    <button id="again" class="primary">Nochmal spielen</button>
+  </section>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>
