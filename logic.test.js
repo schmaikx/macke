@@ -19,7 +19,7 @@ test('Runde wird zu Ende gespielt, Nachzügler kann noch gewinnen', () => {
 });
 
 test('ohne Rundenende gewinnt, wer das Ziel zuerst erreicht', () => {
-  assert.deepEqual(winners(play(newGame(['A', 'B'], 5000, false), 5000)), [0]);
+  assert.deepEqual(winners(play(newGame(['A', 'B'], 5000, 'first'), 5000)), [0]);
 });
 
 test('Gleichstand ergibt mehrere Gewinner', () => {
@@ -61,7 +61,7 @@ test('Rangliste sortiert nach Punkten, Gleichstand teilt den Platz', () => {
 test('der Letzte beginnt das nächste Spiel, die Sitzordnung bleibt', () => {
   const g = play(newGame(['A', 'B', 'C'], 5000), 5000, 500, 200);
   assert.equal(nextFirst(g), 2);
-  let next = newGame(g.players, 5000, true, nextFirst(g));
+  let next = newGame(g.players, 5000, 'round', nextFirst(g));
   assert.equal(currentPlayer(next), 2);
   next = play(next, 300, 5000);
   assert.deepEqual(totals(next), [5000, 0, 300]);
@@ -72,7 +72,7 @@ test('der Letzte beginnt das nächste Spiel, die Sitzordnung bleibt', () => {
 });
 
 test('teilen sich zwei den letzten Platz, beginnt wer früher dran war', () => {
-  assert.equal(nextFirst(play(newGame(['A', 'B', 'C'], 5000, true, 2), 0, 5000, 0)), 2);
+  assert.equal(nextFirst(play(newGame(['A', 'B', 'C'], 5000, 'round', 2), 0, 5000, 0)), 2);
 });
 
 test('ältere Spielstände ohne Startspieler bleiben lesbar', () => {
@@ -80,8 +80,41 @@ test('ältere Spielstände ohne Startspieler bleiben lesbar', () => {
 });
 
 test('Macke-König hat die meisten Macken, verfallene Punkte sind keine Macke', () => {
-  const g = newGame(['A', 'B', 'C'], 5000, true, 1);
+  const g = newGame(['A', 'B', 'C'], 5000, 'round', 1);
   assert.deepEqual(mackeKings(play(g, 4000, 0, 100, 300, 0, 0)), { count: 2, players: [2] });
   assert.deepEqual(mackeKings(play(g, 0, 0, 100)), { count: 1, players: [1, 2] });
   assert.deepEqual(mackeKings(play(g, 50, 50, 50)), { count: 0, players: [] });
+});
+
+test('Modus alle: Fertige setzen aus, es endet erst, wenn alle im Ziel sind', () => {
+  let g = play(newGame(['A', 'B', 'C'], 5000, 'all'), 3000, 5000, 100);
+  assert.equal(isOver(g), false);
+  assert.equal(currentPlayer(g), 0);
+  g = play(g, 2000); // A im Ziel, B ist schon fertig, also C
+  assert.equal(currentPlayer(g), 2);
+  g = play(g, 0);
+  assert.equal(currentPlayer(g), 2);
+  assert.equal(currentRound(g), 3);
+  g = play(g, 5400);
+  assert.equal(isOver(g), true);
+  assert.deepEqual(totals(g), [5000, 5000, 5500]);
+  assert.deepEqual(winners(g), [1]);
+  assert.deepEqual(ranking(g).map((r) => [r.place, r.player, r.round]), [[1, 1, 1], [2, 0, 2], [3, 2, 3]]);
+  assert.equal(nextFirst(g), 2);
+  assert.deepEqual(mackeKings(g), { count: 1, players: [2] });
+  assert.equal(currentPlayer(undo(g)), 2);
+});
+
+test('Modus alle: Schlussregel gilt auch hier, auch wenn der Startspieler fertig ist', () => {
+  let g = play(newGame(['A', 'B'], 5000, 'all', 1), 5000, 4200, 300);
+  assert.deepEqual(totals(g), [4200, 5000]);
+  g = play(g, 800);
+  assert.equal(isOver(g), true);
+  assert.equal(currentRound(play(newGame(['A', 'B'], 5000, 'all', 1), 5000, 100, 100)), 3);
+});
+
+test('ältere Spielstände behalten ihren Modus', () => {
+  const old = { players: ['A', 'B'], target: 5000, turns: [5000] };
+  assert.equal(isOver({ ...old, finishRound: false }), true);
+  assert.equal(isOver({ ...old, finishRound: true }), false);
 });

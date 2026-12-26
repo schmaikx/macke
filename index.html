@@ -39,9 +39,15 @@
       <label><input type="radio" name="target" value="20000"><span>20.000</span></label>
     </div>
   </fieldset>
-  <label class="card row">Letzte Runde zu Ende spielen
-    <input id="finish" type="checkbox" class="switch">
-  </label>
+  <fieldset id="mode">
+    <legend>Spielende</legend>
+    <div class="segments">
+      <label><input type="radio" name="mode" value="first"><span>Sofort</span></label>
+      <label><input type="radio" name="mode" value="round"><span>Runde zu Ende</span></label>
+      <label><input type="radio" name="mode" value="all"><span>Alle ins Ziel</span></label>
+    </div>
+    <p id="modeText"></p>
+  </fieldset>
   <button id="start" class="primary"></button>
 </main>
 

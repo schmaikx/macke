@@ -12,6 +12,8 @@ Zielgeräte: iPhone und iPad, als Web-App auf dem Home-Bildschirm.
 - 8.000 bis 8.950 (vorletzte 1.000 vor dem Ziel): Punktestand orange als Warnung.
 - Ab genau 9.000 (letzte 1.000): Punktestand rot. Ein Zug zählt nur, wenn er das Ziel erreicht oder überschreitet,
   sonst verfällt er und der Spieler versucht es in der nächsten Runde wieder.
+- Spielende wählbar (`mode`): `first` sofort, `round` Runde zu Ende (Standard, meiste Punkte gewinnen),
+  `all` alle spielen bis ins Ziel, Fertige setzen aus, Rangliste nach Reihenfolge der Ankunft.
 - Wer Letzter wurde, beginnt das nächste Spiel. Die Reihenfolge am Tisch bleibt gleich.
 - Spielende: Rangliste und Macke-König (meiste „Macke“-Züge, Gleichstand möglich, verfallene Punkte zählen nicht).
 

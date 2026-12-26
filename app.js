@@ -1,4 +1,4 @@
-import { newGame, addTurn, evaluate, zone, counts, currentPlayer, currentRound, isOver, winners, ranking, nextFirst, mackeKings, playerOf, undo } from './logic.js';
+import { newGame, addTurn, evaluate, zone, counts, modeOf, seats, isOver, winners, ranking, nextFirst, mackeKings, undo } from './logic.js';
 import { confetti } from './confetti.js';
 
 const $ = (id) => document.getElementById(id);
@@ -8,10 +8,18 @@ const KEY = 'macke';
 const COLORS = 8; // Anzahl der Spielerfarben in style.css
 const still = matchMedia('(prefers-reduced-motion: reduce)');
 
+const MODES = {
+  first: 'Wer das Ziel zuerst erreicht, gewinnt sofort.',
+  round: 'Die Runde wird fertig gespielt, dann gewinnen die meisten Punkte.',
+  all: 'Alle spielen, bis sie das Ziel erreicht haben. Wer zuerst da ist, gewinnt.',
+};
+
 const state = {
-  names: [], target: 10000, finishRound: true, theme: 'auto', game: null, pending: 0,
+  names: [], target: 10000, theme: 'auto', game: null, pending: 0,
   ...load(),
 };
+state.mode = modeOf(state);
+delete state.finishRound; // Name der Einstellung in älteren Versionen
 
 function load() {
   try { return JSON.parse(localStorage.getItem(KEY)) ?? {}; } catch { return {}; }
@@ -86,7 +94,8 @@ function renderSetup() {
     return li;
   }));
   document.querySelectorAll('[name="target"]').forEach((r) => { r.checked = Number(r.value) === state.target; });
-  $('finish').checked = state.finishRound;
+  document.querySelectorAll('[name="mode"]').forEach((r) => { r.checked = r.value === state.mode; });
+  $('modeText').textContent = MODES[state.mode];
   $('start').disabled = state.names.length < 2;
   $('start').textContent = state.names.length < 2 ? 'Mindestens 2 Spieler eintragen' : 'Spiel starten';
 }
@@ -95,12 +104,11 @@ let shown = null; // zuletzt angezeigtes Spiel und dessen Punktestände
 
 function renderGame() {
   const { game, pending } = state;
-  const { sums, counted } = evaluate(game);
-  const now = currentPlayer(game);
-  const over = isOver(game);
+  const result = evaluate(game);
+  const { sums, next: now, over } = result;
 
   if (shown?.game !== game) {
-    renderBoard(game, sums, counted, now, over);
+    renderBoard(game, result);
     if (shown?.sums.length === sums.length) {
       sums.forEach((sum, i) => { if (sum !== shown.sums[i]) countTo(i, shown.sums[i], sum, game.target); });
     }
@@ -119,9 +127,12 @@ function renderGame() {
 }
 
 // Der aktuelle Spieler steht groß oben, darunter die anderen in der Reihenfolge, in der sie drankommen.
-function renderBoard(game, sums, counted, now, over) {
+function renderBoard(game, result) {
+  const { sums, finished, next: now, over } = result;
+  const all = modeOf(game) === 'all';
   const n = game.players.length;
-  $('round').textContent = over ? 'Rangliste' : `Runde ${currentRound(game)}`;
+  const arrival = (i) => finished.findIndex(({ player }) => player === i);
+  $('round').textContent = over ? 'Rangliste' : `Runde ${result.round}`;
   $('undo').disabled = game.turns.length === 0;
   $('game').dataset.c = (over ? winners(game)[0] : now) % COLORS;
 
@@ -129,7 +140,9 @@ function renderBoard(game, sums, counted, now, over) {
     const z = over ? 'over' : zone(sums[i], game.target);
     const missing = fmt(game.target - sums[i]);
     const note = {
-      over: behind(sums, i), done: 'Ziel erreicht', final: `braucht ${missing} in einem Zug`, warn: `Achtung, noch ${missing}`,
+      over: all ? `im Ziel in Runde ${finished[arrival(i)]?.round}` : behind(sums, i),
+      done: all ? `Fertig, Platz ${arrival(i) + 1}` : 'Ziel erreicht',
+      final: `braucht ${missing} in einem Zug`, warn: `Achtung, noch ${missing}`,
     }[z] ?? `noch ${missing}`;
     node.dataset.c = i % COLORS;
     node.dataset.player = i;
@@ -167,20 +180,28 @@ function renderBoard(game, sums, counted, now, over) {
     hero.className = '';
     fill(hero, now);
     const others = game.players.map((_, k) => (now + k) % n).slice(1);
+    // Wer fertig ist, rutscht nach unten.
+    if (all) others.sort((a, b) => arrival(a) - arrival(b));
     $('scores').replaceChildren(...others.map((i) => fill(el('li'), i)));
   }
 
   renderKing(game, over);
 
+  // Eine Zeile je Runde, Spalten in Zugreihenfolge. Wer schon im Ziel ist, hat dort ein leeres Feld.
+  const order = seats(game);
   const head = el('tr');
-  head.append(el('th', 'Runde'), ...game.players.map((_, turn) => el('th', game.players[playerOf(game, turn)])));
+  head.append(el('th', 'Runde'), ...order.map((p) => el('th', game.players[p])));
   const rows = [];
-  for (let start = 0; start < game.turns.length; start += n) {
-    const tr = el('tr');
-    tr.append(el('td', start / n + 1), ...game.turns.slice(start, start + n)
-      .map((p, i) => (p ? el('td', fmt(p), counted[start + i] ? '' : 'void') : el('td', 'Macke', 'zero'))));
-    rows.push(tr);
-  }
+  game.turns.forEach((points, i) => {
+    const r = result.rounds[i] - 1;
+    if (!rows[r]) {
+      rows[r] = el('tr');
+      rows[r].append(el('td', r + 1), ...order.map(() => el('td')));
+    }
+    const cell = rows[r].cells[order.indexOf(result.who[i]) + 1];
+    cell.textContent = points ? fmt(points) : 'Macke';
+    cell.className = points ? (result.counted[i] ? '' : 'void') : 'zero';
+  });
   $('history').replaceChildren(head, ...rows);
 }
 
@@ -262,7 +283,7 @@ $('add').onsubmit = (e) => {
   update({ names: [...state.names, name] });
 };
 $('target').onchange = (e) => update({ target: Number(e.target.value) });
-$('finish').onchange = (e) => update({ finishRound: e.target.checked });
+$('mode').onchange = (e) => update({ mode: e.target.value });
 
 // Ohne diesen Zuhörer zeigt Safari auf dem iPhone gedrückte Tasten nicht an.
 document.addEventListener('touchstart', () => {}, { passive: true });
@@ -279,10 +300,10 @@ function inside(node, { clientX: x, clientY: y }) {
   return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
 }
 
-$('start').onclick = () => update({ game: newGame(state.names, state.target, state.finishRound), pending: 0 });
+$('start').onclick = () => update({ game: newGame(state.names, state.target, state.mode), pending: 0 });
 $('again').onclick = () => {
   const { game } = state;
-  update({ game: newGame(game.players, game.target, game.finishRound, nextFirst(game)), pending: 0 });
+  update({ game: newGame(game.players, game.target, modeOf(game), nextFirst(game)), pending: 0 });
 };
 
 $('sum').oninput = (e) => update({ pending: Number(e.target.value.replace(/\D/g, '')) });
