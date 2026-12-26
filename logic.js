@@ -58,6 +58,14 @@ export function ranking(game) {
     .sort((a, b) => a.place - b.place);
 }
 
+// Wer die meisten Macken im Spiel hatte (bei Gleichstand mehrere, ohne Macken niemand).
+export function mackeKings(game) {
+  const macken = game.players.map(() => 0);
+  game.turns.forEach((points, i) => { if (points === 0) macken[playerOf(game, i)] += 1; });
+  const count = Math.max(...macken);
+  return { count, players: count === 0 ? [] : macken.flatMap((m, p) => (m === count ? [p] : [])) };
+}
+
 // Der Letzte beginnt das nächste Spiel. Bei Gleichstand der, der im alten Spiel früher dran war.
 export function nextFirst(game) {
   const sums = totals(game);

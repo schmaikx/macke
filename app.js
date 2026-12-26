@@ -1,8 +1,9 @@
-import { newGame, addTurn, evaluate, zone, counts, currentPlayer, currentRound, isOver, winners, ranking, nextFirst, playerOf, undo } from './logic.js';
+import { newGame, addTurn, evaluate, zone, counts, currentPlayer, currentRound, isOver, winners, ranking, nextFirst, mackeKings, playerOf, undo } from './logic.js';
 import { confetti } from './confetti.js';
 
 const $ = (id) => document.getElementById(id);
 const fmt = (n) => n.toLocaleString('de-DE');
+const list = new Intl.ListFormat('de');
 const KEY = 'macke';
 const COLORS = 8; // Anzahl der Spielerfarben in style.css
 const still = matchMedia('(prefers-reduced-motion: reduce)');
@@ -156,7 +157,7 @@ function renderBoard(game, sums, counted, now, over) {
     hero.className = 'win';
     const cup = el('span', '🏆', 'cup');
     cup.setAttribute('aria-hidden', 'true');
-    hero.replaceChildren(cup, el('div', w.length > 1 ? `Gleichstand: ${names.join(' und ')}` : `${names[0]} gewinnt!`, 'winner'));
+    hero.replaceChildren(cup, el('div', w.length > 1 ? `Gleichstand: ${list.format(names)}` : `${names[0]} gewinnt!`, 'winner'));
     $('scores').replaceChildren(...ranking(game).map(({ player, place }) => {
       const li = fill(el('li'), player);
       li.prepend(el('span', `${place}.`, 'place'));
@@ -169,6 +170,8 @@ function renderBoard(game, sums, counted, now, over) {
     $('scores').replaceChildren(...others.map((i) => fill(el('li'), i)));
   }
 
+  renderKing(game, over);
+
   const head = el('tr');
   head.append(el('th', 'Runde'), ...game.players.map((_, turn) => el('th', game.players[playerOf(game, turn)])));
   const rows = [];
@@ -179,6 +182,21 @@ function renderBoard(game, sums, counted, now, over) {
     rows.push(tr);
   }
   $('history').replaceChildren(head, ...rows);
+}
+
+function renderKing(game, over) {
+  const { count, players } = mackeKings(game);
+  $('king').hidden = !over || count === 0;
+  if ($('king').hidden) return;
+  const crown = el('span', '👑', 'crown');
+  crown.setAttribute('aria-hidden', 'true');
+  const text = el('div', undefined, 'text');
+  const several = players.length > 1;
+  text.append(
+    el('div', several ? 'Macke-Könige' : 'Macke-König', 'note'),
+    el('div', list.format(players.map((i) => game.players[i])), 'name'),
+  );
+  $('king').replaceChildren(crown, text, el('div', `${several ? 'je ' : ''}${count} ${count === 1 ? 'Macke' : 'Macken'}`, 'count'));
 }
 
 function behind(sums, i) {
@@ -229,8 +247,9 @@ function finishTurn(points) {
   if (isOver(game)) setTimeout(confetti, 350); // erst wenn die Spieler auf ihren Plätzen sind
 }
 
-$('chips').append(...[50, 100, 200, 300, 400, 500, 600, 1000].map((points) => {
-  const b = el('button', `+${fmt(points)}`);
+$('chips').append(...[50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 1000].map((points) => {
+  // 700 bis 900 gibt es nur dort, wo Platz ist (iPad im Querformat).
+  const b = el('button', `+${fmt(points)}`, points >= 700 && points <= 900 ? 'extra' : '');
   b.onclick = () => update({ pending: state.pending + points });
   return b;
 }));

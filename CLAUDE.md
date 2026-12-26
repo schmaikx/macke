@@ -13,6 +13,7 @@ Zielgeräte: iPhone und iPad, als Web-App auf dem Home-Bildschirm.
 - Ab genau 9.000 (letzte 1.000): Punktestand rot. Ein Zug zählt nur, wenn er das Ziel erreicht oder überschreitet,
   sonst verfällt er und der Spieler versucht es in der nächsten Runde wieder.
 - Wer Letzter wurde, beginnt das nächste Spiel. Die Reihenfolge am Tisch bleibt gleich.
+- Spielende: Rangliste und Macke-König (meiste „Macke“-Züge, Gleichstand möglich, verfallene Punkte zählen nicht).
 
 ## Technik
 - Reines HTML, CSS und JavaScript. Kein Framework, kein Build-Schritt, keine Abhängigkeiten.

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { newGame, addTurn, totals, currentPlayer, currentRound, isOver, winners, undo, zone, evaluate, ranking, nextFirst } from './logic.js';
+import { newGame, addTurn, totals, currentPlayer, currentRound, isOver, winners, undo, zone, evaluate, ranking, nextFirst, mackeKings } from './logic.js';
 
 const play = (game, ...points) => points.reduce(addTurn, game);
 
@@ -77,4 +77,11 @@ test('teilen sich zwei den letzten Platz, beginnt wer früher dran war', () => {
 
 test('ältere Spielstände ohne Startspieler bleiben lesbar', () => {
   assert.deepEqual(totals({ players: ['A', 'B'], target: 5000, finishRound: true, turns: [100, 200] }), [100, 200]);
+});
+
+test('Macke-König hat die meisten Macken, verfallene Punkte sind keine Macke', () => {
+  const g = newGame(['A', 'B', 'C'], 5000, true, 1);
+  assert.deepEqual(mackeKings(play(g, 4000, 0, 100, 300, 0, 0)), { count: 2, players: [2] });
+  assert.deepEqual(mackeKings(play(g, 0, 0, 100)), { count: 1, players: [1, 2] });
+  assert.deepEqual(mackeKings(play(g, 50, 50, 50)), { count: 0, players: [] });
 });
