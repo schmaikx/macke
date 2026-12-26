@@ -12,6 +12,7 @@ Zielgeräte: iPhone und iPad, als Web-App auf dem Home-Bildschirm.
 - 8.000 bis 9.000 (vorletzte 1.000 vor dem Ziel): Punktestand orange als Warnung.
 - Über 9.000 (letzte 1.000): Punktestand rot. Ein Zug zählt nur, wenn er das Ziel erreicht oder überschreitet,
   sonst verfällt er und der Spieler versucht es in der nächsten Runde wieder.
+- Wer Letzter wurde, beginnt das nächste Spiel. Die Reihenfolge am Tisch bleibt gleich.
 
 ## Technik
 - Reines HTML, CSS und JavaScript. Kein Framework, kein Build-Schritt, keine Abhängigkeiten.

@@ -1,4 +1,4 @@
-import { newGame, addTurn, evaluate, zone, counts, currentPlayer, currentRound, isOver, winners, ranking, undo } from './logic.js';
+import { newGame, addTurn, evaluate, zone, counts, currentPlayer, currentRound, isOver, winners, ranking, nextFirst, playerOf, undo } from './logic.js';
 import { confetti } from './confetti.js';
 
 const $ = (id) => document.getElementById(id);
@@ -170,7 +170,7 @@ function renderBoard(game, sums, counted, now, over) {
   }
 
   const head = el('tr');
-  head.append(el('th', 'Runde'), ...game.players.map((p) => el('th', p)));
+  head.append(el('th', 'Runde'), ...game.players.map((_, turn) => el('th', game.players[playerOf(game, turn)])));
   const rows = [];
   for (let start = 0; start < game.turns.length; start += n) {
     const tr = el('tr');
@@ -260,9 +260,11 @@ function inside(node, { clientX: x, clientY: y }) {
   return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
 }
 
-const start = () => update({ game: newGame(state.names, state.target, state.finishRound), pending: 0 });
-$('start').onclick = start;
-$('again').onclick = start;
+$('start').onclick = () => update({ game: newGame(state.names, state.target, state.finishRound), pending: 0 });
+$('again').onclick = () => {
+  const { game } = state;
+  update({ game: newGame(game.players, game.target, game.finishRound, nextFirst(game)), pending: 0 });
+};
 
 $('sum').oninput = (e) => update({ pending: Number(e.target.value.replace(/\D/g, '')) });
 $('sum').onfocus = $('sum').onblur = showPending;
@@ -273,8 +275,14 @@ $('macke').onclick = () => finishTurn(0);
 $('undo').onclick = () => updateMoving({ game: undo(state.game), pending: 0 });
 $('new').onclick = () => {
   menu.close();
-  const running = state.game.turns.length > 0 && !isOver(state.game);
-  if (!running || confirm('Laufendes Spiel beenden? Die Punkte gehen verloren.')) update({ game: null, pending: 0 });
+  const { game } = state;
+  const over = isOver(game);
+  const running = game.turns.length > 0 && !over;
+  if (!running || confirm('Laufendes Spiel beenden? Die Punkte gehen verloren.')) {
+    // Nach einem beendeten Spiel steht der Letzte oben in der Liste und beginnt damit.
+    const first = over ? nextFirst(game) : 0;
+    update({ names: [...game.players.slice(first), ...game.players.slice(0, first)], game: null, pending: 0 });
+  }
 };
 
 update();

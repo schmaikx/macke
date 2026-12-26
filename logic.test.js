@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { newGame, addTurn, totals, currentPlayer, currentRound, isOver, winners, undo, zone, evaluate, ranking } from './logic.js';
+import { newGame, addTurn, totals, currentPlayer, currentRound, isOver, winners, undo, zone, evaluate, ranking, nextFirst } from './logic.js';
 
 const play = (game, ...points) => points.reduce(addTurn, game);
 
@@ -51,4 +51,25 @@ test('über 9.000 zählt nur ein Zug, der das Ziel erreicht', () => {
 test('Rangliste sortiert nach Punkten, Gleichstand teilt den Platz', () => {
   const g = play(newGame(['A', 'B', 'C', 'D'], 1000), 300, 500, 1000, 500);
   assert.deepEqual(ranking(g).map((r) => [r.place, r.player]), [[1, 2], [2, 1], [2, 3], [4, 0]]);
+});
+
+test('der Letzte beginnt das nächste Spiel, die Sitzordnung bleibt', () => {
+  const g = play(newGame(['A', 'B', 'C'], 1000), 1000, 500, 200);
+  assert.equal(nextFirst(g), 2);
+  let next = newGame(g.players, 1000, true, nextFirst(g));
+  assert.equal(currentPlayer(next), 2);
+  next = play(next, 300, 1000);
+  assert.deepEqual(totals(next), [1000, 0, 300]);
+  assert.equal(isOver(next), false);
+  next = play(next, 50);
+  assert.equal(isOver(next), true);
+  assert.equal(nextFirst(next), 1);
+});
+
+test('teilen sich zwei den letzten Platz, beginnt wer früher dran war', () => {
+  assert.equal(nextFirst(play(newGame(['A', 'B', 'C'], 1000, true, 2), 0, 1000, 0)), 2);
+});
+
+test('ältere Spielstände ohne Startspieler bleiben lesbar', () => {
+  assert.deepEqual(totals({ players: ['A', 'B'], target: 1000, finishRound: true, turns: [100, 200] }), [100, 200]);
 });

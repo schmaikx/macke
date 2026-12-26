@@ -1,9 +1,13 @@
 // Spiellogik ohne Oberfläche. Ein Spiel ist nur die Liste aller Züge in Reihenfolge;
 // Punktestand, Runde und aktueller Spieler werden daraus berechnet.
 
-export function newGame(players, target = 10000, finishRound = true) {
-  return { players: [...players], target, finishRound, turns: [] };
+// first: Nummer des Spielers, der beginnt. Fehlt bei älteren gespeicherten Spielen, dann beginnt der erste.
+export function newGame(players, target = 10000, finishRound = true, first = 0) {
+  return { players: [...players], target, finishRound, first, turns: [] };
 }
+
+// Welcher Spieler macht den Zug mit dieser Nummer?
+export const playerOf = (game, turn) => ((game.first ?? 0) + turn) % game.players.length;
 
 // Bereich eines Punktestands: 'warn' in den vorletzten, 'final' in den letzten 1.000 Punkten
 // vor dem Ziel (bei 10.000: 8.000 bis 9.000 und über 9.000), 'done' ab dem Ziel.
@@ -20,7 +24,7 @@ export const counts = (sum, points, target) => zone(sum, target) !== 'final' || 
 export function evaluate(game) {
   const sums = game.players.map(() => 0);
   const counted = game.turns.map((points, i) => {
-    const p = i % game.players.length;
+    const p = playerOf(game, i);
     const ok = counts(sums[p], points, game.target);
     if (ok) sums[p] += points;
     return ok;
@@ -30,13 +34,13 @@ export function evaluate(game) {
 
 export const totals = (game) => evaluate(game).sums;
 
-export const currentPlayer = (game) => game.turns.length % game.players.length;
+export const currentPlayer = (game) => playerOf(game, game.turns.length);
 
 export const currentRound = (game) => Math.floor(game.turns.length / game.players.length) + 1;
 
 export function isOver(game) {
   if (Math.max(...totals(game)) < game.target) return false;
-  return !game.finishRound || currentPlayer(game) === 0;
+  return !game.finishRound || game.turns.length % game.players.length === 0;
 }
 
 // Bei Gleichstand gibt es mehrere Gewinner.
@@ -52,6 +56,13 @@ export function ranking(game) {
   const sums = totals(game);
   return sums.map((sum, player) => ({ player, sum, place: sums.filter((s) => s > sum).length + 1 }))
     .sort((a, b) => a.place - b.place);
+}
+
+// Der Letzte beginnt das nächste Spiel. Bei Gleichstand der, der im alten Spiel früher dran war.
+export function nextFirst(game) {
+  const sums = totals(game);
+  const least = Math.min(...sums);
+  return game.players.map((_, turn) => playerOf(game, turn)).find((p) => sums[p] === least);
 }
 
 export function addTurn(game, points) {
