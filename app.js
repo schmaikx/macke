@@ -152,9 +152,7 @@ function renderBoard(game, result) {
     Object.entries(parts).forEach(([key, part]) => part.style.setProperty('view-transition-name', `${key}-${i}`));
     const text = el('div', undefined, 'text');
     if (node.id === 'hero') {
-      const line = el('div', undefined, 'line');
-      line.append(parts.score, parts.last);
-      text.append(parts.name, line, el('div', note, 'note'));
+      text.append(parts.name, parts.score, el('div', note, 'note'));
       node.replaceChildren(parts.avatar, text);
     } else {
       text.append(parts.name, el('div', note, 'note'));
@@ -209,7 +207,7 @@ function renderBoard(game, result) {
   $('history').replaceChildren(head, ...rows);
 }
 
-// Letzter eingetragener Zug eines Spielers, zur Kontrolle. Der allerneueste ist hervorgehoben.
+// Letzter eingetragener Zug eines Spielers, zur Kontrolle in der Liste (nicht auf der großen Karte). Der allerneueste ist hervorgehoben.
 function lastEntry(game, { who, counted }, player) {
   const turn = who.lastIndexOf(player);
   const node = el('div', undefined, 'last');
