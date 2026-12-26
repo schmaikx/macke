@@ -133,7 +133,8 @@ function renderBoard(game, sums, counted, now, over) {
     }[z] ?? `noch ${missing}`;
     node.dataset.c = i % COLORS;
     node.dataset.player = i;
-    node.classList.toggle('hot', z === 'warn' || z === 'final');
+    node.classList.toggle('warn', z === 'warn');
+    node.classList.toggle('final', z === 'final');
     const parts = { avatar: avatar(game.players[i], sums[i] / game.target), name: el('div', game.players[i], 'name'), score: el('div', fmt(sums[i]), 'score') };
     Object.entries(parts).forEach(([key, part]) => part.style.setProperty('view-transition-name', `${key}-${i}`));
     const text = el('div', undefined, 'text');
