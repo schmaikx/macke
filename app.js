@@ -148,15 +148,19 @@ function renderBoard(game, result) {
     node.dataset.player = i;
     node.classList.toggle('warn', z === 'warn');
     node.classList.toggle('final', z === 'final');
-    const parts = { avatar: avatar(game.players[i], sums[i] / game.target), name: el('div', game.players[i], 'name'), score: el('div', fmt(sums[i]), 'score') };
+    const parts = { avatar: avatar(game.players[i], sums[i] / game.target), name: el('div', game.players[i], 'name'), score: el('div', fmt(sums[i]), 'score'), last: lastEntry(game, result, i) };
     Object.entries(parts).forEach(([key, part]) => part.style.setProperty('view-transition-name', `${key}-${i}`));
     const text = el('div', undefined, 'text');
     if (node.id === 'hero') {
-      text.append(parts.name, parts.score, el('div', note, 'note'));
+      const line = el('div', undefined, 'line');
+      line.append(parts.score, parts.last);
+      text.append(parts.name, line, el('div', note, 'note'));
       node.replaceChildren(parts.avatar, text);
     } else {
       text.append(parts.name, el('div', note, 'note'));
-      node.replaceChildren(parts.avatar, text, parts.score);
+      const numbers = el('div', undefined, 'numbers');
+      numbers.append(parts.score, parts.last);
+      node.replaceChildren(parts.avatar, text, numbers);
     }
     return node;
   };
@@ -203,6 +207,22 @@ function renderBoard(game, result) {
     cell.className = points ? (result.counted[i] ? '' : 'void') : 'zero';
   });
   $('history').replaceChildren(head, ...rows);
+}
+
+// Letzter eingetragener Zug eines Spielers, zur Kontrolle. Der allerneueste ist hervorgehoben.
+function lastEntry(game, { who, counted }, player) {
+  const turn = who.lastIndexOf(player);
+  const node = el('div', undefined, 'last');
+  if (turn < 0) return node;
+  const points = game.turns[turn];
+  node.textContent = points ? `+${fmt(points)}` : 'Macke';
+  node.classList.toggle('zero', points === 0);
+  node.classList.toggle('void', !counted[turn]);
+  node.classList.toggle('latest', turn === who.length - 1);
+  const label = points === 0 ? 'Macke' : `${fmt(points)}${counted[turn] ? '' : ', nicht gezählt'}`;
+  node.setAttribute('role', 'img');
+  node.setAttribute('aria-label', `Letzter Zug: ${label}`);
+  return node;
 }
 
 function renderKing(game, over) {

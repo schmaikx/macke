@@ -116,8 +116,29 @@ summary { padding: 12px; color: var(--soft); font-size: 15px; }
 .scroll { overflow-x: auto; }
 table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; font-size: 15px; }
 th, td { padding: 6px 12px; text-align: right; border-bottom: 1px solid var(--line); }
-td.zero, td.void { color: var(--danger); }
-td.void { text-decoration: line-through; }
+td.zero, td.void, .last.zero, .last.void { color: var(--danger); }
+td.void, .last.void { text-decoration: line-through; }
+/* Große Karte: letzter Zug neben der Punktzahl, bei wenig Platz neben dem Namen */
+#hero .text { display: grid; grid-template: "name name" auto "score last" auto "note note" auto / auto 1fr; align-items: center; column-gap: 8px; }
+#hero .line { display: contents; }
+#hero .name { grid-area: name; }
+#hero .score { grid-area: score; }
+#hero .last { grid-area: last; }
+#hero .note { grid-area: note; }
+@media (max-width: 350px), (max-width: 1180px) and (orientation: landscape) {
+  #hero .text { grid-template: "name last" auto "score score" auto "note note" auto / minmax(0, 1fr) auto; }
+}
+.numbers { flex: none; display: flex; flex-direction: column; align-items: flex-end; }
+.last {
+  width: fit-content; padding: 1px 7px; border-radius: 9px; color: var(--soft);
+  font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums;
+}
+.last:empty { display: none; }
+.last.latest { background: var(--fill); }
+.last.latest:not(.zero):not(.void) { color: var(--ink); }
+#hero .last { font-size: 17px; }
+#hero .last:not(.zero):not(.void) { color: var(--ink); }
+.numbers .last { margin-right: -7px; }
 
 #entry { padding: 12px; border-radius: 28px; view-transition-name: entry; }
 .field { position: relative; margin-bottom: 10px; }
@@ -167,6 +188,8 @@ td.void { text-decoration: line-through; }
   #hero .name { font-size: 30px; }
   #hero .score { font-size: 88px; line-height: 1.05; }
   #hero .note { font-size: 20px; }
+  .last { font-size: 16px; }
+  #hero .last { font-size: 26px; border-radius: 14px; padding: 2px 12px; }
   #scores li { padding: 10px 32px 10px 24px; gap: 18px; font-size: 21px; }
   #scores .avatar { width: 60px; height: 60px; }
   #scores .score { font-size: 32px; }
