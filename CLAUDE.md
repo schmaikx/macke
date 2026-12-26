@@ -7,6 +7,12 @@ Zielgeräte: iPhone und iPad, als Web-App auf dem Home-Bildschirm.
 - Der Besitzer programmiert nicht: auf Deutsch, direkt und ohne Fachjargon erklären.
 - Das Repo ist öffentlich: keine privaten Daten, keine Passwörter.
 
+## Spielregeln
+- Ziel wählbar, Standard 10.000. Punkte immer in 50er-Schritten. „Macke“ = 0 Punkte im Zug.
+- 8.000 bis 9.000 (vorletzte 1.000 vor dem Ziel): Punktestand rot als Warnung.
+- Über 9.000 (letzte 1.000): Ein Zug zählt nur, wenn er das Ziel erreicht oder überschreitet,
+  sonst verfällt er und der Spieler versucht es in der nächsten Runde wieder.
+
 ## Technik
 - Reines HTML, CSS und JavaScript. Kein Framework, kein Build-Schritt, keine Abhängigkeiten.
 - `logic.js`: Spiellogik, ohne Oberfläche. `app.js`: Oberfläche und Speichern (localStorage, Schlüssel `macke`).

@@ -51,7 +51,9 @@
     </details>
   </section>
   <section id="entry">
-    <div class="line"><span id="who"></span><button id="clear">Löschen</button><output id="sum"></output></div>
+    <div class="line"><span id="who"></span><button id="clear" aria-label="Eingabe löschen">✕</button>
+      <input id="sum" aria-label="Punkte eingeben" inputmode="numeric" maxlength="6" placeholder="Punkte" autocomplete="off" enterkeyhint="done"></div>
+    <p id="hint" role="status"></p>
     <div id="chips"></div>
     <div class="actions">
       <button id="macke" class="danger">Macke</button>

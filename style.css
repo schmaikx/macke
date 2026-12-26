@@ -62,12 +62,17 @@ summary { padding: 12px 14px; color: var(--soft); }
 .scroll { overflow-x: auto; }
 table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; font-size: 16px; }
 th, td { padding: 6px 12px; text-align: right; border-bottom: 1px solid var(--line); }
-td.zero { color: var(--danger); }
+td.zero, td.void { color: var(--danger); }
+td.void { text-decoration: line-through; }
 #entry, #result { background: var(--card); border-radius: 18px; padding: 14px; }
 .line { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
-#clear { min-height: 44px; font-size: 15px; }
+#clear { width: 44px; min-height: 44px; padding: 0; }
+#hint { margin: 0 0 10px; font-size: 15px; font-weight: 600; color: var(--danger); }
+#hint:empty { display: none; }
+#scores .hot b, #scores .hot small { color: var(--danger); }
 #who { flex: 1; font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
-#sum { font-size: 32px; }
+#sum { width: 124px; padding: 0 10px; text-align: right; background: var(--bg); }
+#sum::placeholder { font-size: 18px; font-weight: 400; }
 #chips { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 #chips button { background: var(--bg); padding: 0; min-height: 52px; font-size: 17px; }
 .actions { display: grid; grid-template-columns: 1fr 2fr; gap: 8px; margin-top: 12px; }

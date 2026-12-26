@@ -1,4 +1,4 @@
-import { newGame, addTurn, totals, currentPlayer, currentRound, isOver, winners, undo } from './logic.js';
+import { newGame, addTurn, evaluate, zone, counts, currentPlayer, currentRound, isOver, winners, undo } from './logic.js';
 
 const $ = (id) => document.getElementById(id);
 const fmt = (n) => n.toLocaleString('de-DE');
@@ -55,7 +55,7 @@ function renderSetup() {
 
 function renderGame() {
   const { game, pending } = state;
-  const sums = totals(game);
+  const { sums, counted } = evaluate(game);
   const now = currentPlayer(game);
   const over = isOver(game);
   const n = game.players.length;
@@ -64,10 +64,16 @@ function renderGame() {
   $('undo').disabled = game.turns.length === 0;
 
   $('scores').replaceChildren(...game.players.map((player, i) => {
-    const li = el('li', undefined, !over && i === now ? 'now' : '');
+    const z = zone(sums[i], game.target);
+    const missing = fmt(game.target - sums[i]);
+    const li = el('li');
+    li.classList.toggle('now', !over && i === now);
+    li.classList.toggle('hot', z === 'warn' || z === 'final');
     if (!over && i === now) li.setAttribute('aria-current', 'true');
     const name = el('span', player, 'name');
-    name.append(el('small', sums[i] >= game.target ? 'Ziel erreicht' : `noch ${fmt(game.target - sums[i])}`));
+    name.append(el('small', {
+      done: 'Ziel erreicht', final: `braucht ${missing} in einem Zug`, warn: `Achtung, noch ${missing}`,
+    }[z] ?? `noch ${missing}`));
     li.append(name, el('b', fmt(sums[i])));
     return li;
   }));
@@ -78,7 +84,7 @@ function renderGame() {
   for (let start = 0; start < game.turns.length; start += n) {
     const tr = el('tr');
     tr.append(el('td', start / n + 1), ...game.turns.slice(start, start + n)
-      .map((p) => (p ? el('td', fmt(p)) : el('td', 'Macke', 'zero'))));
+      .map((p, i) => (p ? el('td', fmt(p), counted[start + i] ? '' : 'void') : el('td', 'Macke', 'zero'))));
     rows.push(tr);
   }
   $('history').replaceChildren(head, ...rows);
@@ -90,14 +96,37 @@ function renderGame() {
     $('winner').textContent = w.length > 1 ? `Gleichstand: ${w.join(' und ')}` : `${w[0]} gewinnt!`;
   } else {
     $('who').textContent = `${game.players[now]} würfelt`;
-    $('sum').textContent = fmt(pending);
-    $('save').disabled = pending === 0;
+    showPending();
+    $('hint').textContent = hint(sums[now], pending, game.target);
+    $('save').disabled = pending === 0 || pending % 50 !== 0;
     $('clear').hidden = pending === 0;
-    document.querySelector('#scores .now').scrollIntoView({ block: 'nearest' });
+    if (document.activeElement !== $('sum')) document.querySelector('#scores .now').scrollIntoView({ block: 'nearest' });
   }
 }
 
-const finishTurn = (points) => update({ game: addTurn(state.game, points), pending: 0 });
+// Beim Tippen steht die reine Zahl im Feld, sonst mit Tausenderpunkt.
+function showPending() {
+  const typing = document.activeElement === $('sum');
+  const text = state.pending === 0 ? '' : typing ? String(state.pending) : fmt(state.pending);
+  if ($('sum').value !== text) $('sum').value = text;
+}
+
+function hint(sum, points, target) {
+  if (points % 50 !== 0) return 'Nur Vielfache von 50 sind möglich.';
+  const z = zone(sum, target);
+  if (z === 'final' && !counts(sum, points, target)) {
+    return `Mindestens ${fmt(target - sum)} in diesem Zug, sonst zählen die Punkte nicht.`;
+  }
+  if (z !== 'final' && zone(sum + points, target) === 'final') {
+    return `Damit über ${fmt(target - 1000)}: Danach müssen ${fmt(target - sum - points)} in einem Zug fallen.`;
+  }
+  return '';
+}
+
+function finishTurn(points) {
+  $('sum').blur();
+  update({ game: addTurn(state.game, points), pending: 0 });
+}
 
 $('chips').append(...[50, 100, 200, 300, 400, 500, 600, 1000].map((points) => {
   const b = el('button', `+${fmt(points)}`);
@@ -119,6 +148,9 @@ const start = () => update({ game: newGame(state.names, state.target, state.fini
 $('start').onclick = start;
 $('again').onclick = start;
 
+$('sum').oninput = (e) => update({ pending: Number(e.target.value.replace(/\D/g, '')) });
+$('sum').onfocus = $('sum').onblur = showPending;
+$('sum').onkeydown = (e) => { if (e.key === 'Enter') e.target.blur(); };
 $('clear').onclick = () => update({ pending: 0 });
 $('save').onclick = () => finishTurn(state.pending);
 $('macke').onclick = () => finishTurn(0);

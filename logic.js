@@ -5,11 +5,30 @@ export function newGame(players, target = 10000, finishRound = true) {
   return { players: [...players], target, finishRound, turns: [] };
 }
 
-export function totals(game) {
-  const sums = game.players.map(() => 0);
-  game.turns.forEach((points, i) => { sums[i % game.players.length] += points; });
-  return sums;
+// Bereich eines Punktestands: 'warn' in den vorletzten, 'final' in den letzten 1.000 Punkten
+// vor dem Ziel (bei 10.000: 8.000 bis 9.000 und über 9.000), 'done' ab dem Ziel.
+export function zone(sum, target) {
+  if (sum >= target) return 'done';
+  if (sum > target - 1000) return 'final';
+  return sum >= target - 2000 ? 'warn' : '';
 }
+
+// Schlussregel: Im Bereich 'final' zählt ein Zug nur, wenn er das Ziel erreicht oder überschreitet.
+export const counts = (sum, points, target) => zone(sum, target) !== 'final' || sum + points >= target;
+
+// Punktestände und je Zug, ob er gezählt hat.
+export function evaluate(game) {
+  const sums = game.players.map(() => 0);
+  const counted = game.turns.map((points, i) => {
+    const p = i % game.players.length;
+    const ok = counts(sums[p], points, game.target);
+    if (ok) sums[p] += points;
+    return ok;
+  });
+  return { sums, counted };
+}
+
+export const totals = (game) => evaluate(game).sums;
 
 export const currentPlayer = (game) => game.turns.length % game.players.length;
 

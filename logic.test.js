@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { newGame, addTurn, totals, currentPlayer, currentRound, isOver, winners, undo } from './logic.js';
+import { newGame, addTurn, totals, currentPlayer, currentRound, isOver, winners, undo, zone, evaluate } from './logic.js';
 
 const play = (game, ...points) => points.reduce(addTurn, game);
 
@@ -31,4 +31,19 @@ test('nach Spielende zählt nichts mehr, Rückgängig öffnet das Spiel wieder',
   assert.equal(addTurn(g, 500), g);
   assert.equal(isOver(undo(g)), false);
   assert.deepEqual(undo(newGame(['A', 'B'])).turns, []);
+});
+
+test('Bereiche vor dem Ziel', () => {
+  assert.deepEqual([7950, 8000, 9000, 9050, 9950, 10000].map((s) => zone(s, 10000)),
+    ['', 'warn', 'warn', 'final', 'final', 'done']);
+});
+
+test('über 9.000 zählt nur ein Zug, der das Ziel erreicht', () => {
+  let g = play(newGame(['A', 'B']), 9000, 0, 300, 0, 650, 0);
+  assert.deepEqual(totals(g), [9300, 0]);
+  assert.equal(evaluate(g).counted[4], false);
+  g = play(g, 700, 0);
+  assert.deepEqual(totals(g), [10000, 0]);
+  assert.deepEqual(winners(g), [0]);
+  assert.deepEqual(totals(play(newGame(['A', 'B']), 9300, 0, 1200)), [10500, 0]);
 });
