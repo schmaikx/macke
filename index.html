@@ -7,8 +7,8 @@
 <meta name="description" content="Punkte zählen für das Würfelspiel Macke">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Macke">
-<meta name="theme-color" content="#eef1f4" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#12171d" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#eef1f4">
+<script src="theme.js"></script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -34,6 +34,13 @@
   <label class="row">Letzte Runde zu Ende spielen
     <input id="finish" type="checkbox">
   </label>
+  <label class="row">Darstellung
+    <select class="theme">
+      <option value="auto">Automatisch</option>
+      <option value="light">Hell</option>
+      <option value="dark">Dunkel</option>
+    </select>
+  </label>
   <button id="start" class="primary"></button>
 </main>
 
@@ -49,6 +56,13 @@
       <summary>Alle Runden</summary>
       <div class="scroll"><table id="history"></table></div>
     </details>
+    <label class="row">Darstellung
+      <select class="theme">
+        <option value="auto">Automatisch</option>
+        <option value="light">Hell</option>
+        <option value="dark">Dunkel</option>
+      </select>
+    </label>
   </section>
   <section id="entry">
     <div class="line"><span id="who"></span><button id="clear" aria-label="Eingabe löschen">✕</button>

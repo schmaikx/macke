@@ -1,13 +1,12 @@
 :root {
-  color-scheme: light dark;
+  color-scheme: light;
   --bg: #eef1f4; --card: #fff; --ink: #17202a; --soft: #5a6673; --line: #d5dbe1;
   --accent: #1d4fc4; --on-accent: #fff; --danger: #b3261e; --on-danger: #fff;
 }
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #12171d; --card: #1e252d; --ink: #eef2f6; --soft: #a3afbb; --line: #35404b;
-    --accent: #8fb0ff; --on-accent: #0c1a3a; --danger: #ff9d94; --on-danger: #3d0905;
-  }
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #12171d; --card: #1e252d; --ink: #eef2f6; --soft: #a3afbb; --line: #35404b;
+  --accent: #8fb0ff; --on-accent: #0c1a3a; --danger: #ff9d94; --on-danger: #3d0905;
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -58,6 +57,7 @@ button:disabled { opacity: .4; }
 #scores .name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 #scores .name small { display: block; color: var(--soft); font-size: 15px; }
 #scores b, #sum { font-size: 28px; font-weight: 700; font-variant-numeric: tabular-nums; }
+#board .row { padding: 8px 14px; color: var(--soft); }
 summary { padding: 12px 14px; color: var(--soft); }
 .scroll { overflow-x: auto; }
 table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; font-size: 16px; }

@@ -5,7 +5,7 @@ const fmt = (n) => n.toLocaleString('de-DE');
 const KEY = 'macke';
 
 const state = {
-  names: [], target: 10000, finishRound: true, game: null, pending: 0,
+  names: [], target: 10000, finishRound: true, theme: 'auto', game: null, pending: 0,
   ...load(),
 };
 
@@ -23,6 +23,7 @@ function el(tag, text, className) {
 function update(changes = {}) {
   Object.assign(state, changes);
   try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* Speicher gesperrt: läuft ohne Sichern weiter */ }
+  document.querySelectorAll('.theme').forEach((s) => { s.value = state.theme; });
   $('setup').hidden = !!state.game;
   $('game').hidden = !state.game;
   if (state.game) renderGame(); else renderSetup();
@@ -143,6 +144,10 @@ $('add').onsubmit = (e) => {
 };
 $('target').onchange = (e) => update({ target: Number(e.target.value) });
 $('finish').onchange = (e) => update({ finishRound: e.target.checked });
+
+document.querySelectorAll('.theme').forEach((s) => {
+  s.onchange = () => { update({ theme: s.value }); window.setTheme(s.value); };
+});
 
 const start = () => update({ game: newGame(state.names, state.target, state.finishRound), pending: 0 });
 $('start').onclick = start;
